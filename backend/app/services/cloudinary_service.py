@@ -26,11 +26,15 @@ LOCAL_UPLOAD_ROOT = os.path.abspath(
 )
 
 
+def _clean_env_val(val: str) -> str:
+    return (val or "").strip().strip('"').strip("'").strip()
+
+
 def _configure_cloudinary() -> None:
     cloudinary.config(
-        cloud_name=(settings.CLOUDINARY_CLOUD_NAME or "").strip(),
-        api_key=(settings.CLOUDINARY_API_KEY or "").strip(),
-        api_secret=(settings.CLOUDINARY_API_SECRET or "").strip(),
+        cloud_name=_clean_env_val(settings.CLOUDINARY_CLOUD_NAME),
+        api_key=_clean_env_val(settings.CLOUDINARY_API_KEY),
+        api_secret=_clean_env_val(settings.CLOUDINARY_API_SECRET),
         secure=True,
     )
 
@@ -40,9 +44,16 @@ def _upload_to_cloudinary(raw_bytes: bytes, **kwargs) -> Dict[str, Any]:
     try:
         return cloudinary.uploader.upload(raw_bytes, **kwargs)
     except Exception as exc:
+        msg = str(exc)
+        if "invalid signature" in msg.lower():
+            raise AppException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                message="Cloudinary Invalid Signature: verify CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and revealed CLOUDINARY_API_SECRET in Render Environment.",
+                code="CLOUDINARY_INVALID_SIGNATURE",
+            )
         raise AppException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            message=f"Cloudinary upload failed ({type(exc).__name__}): {exc}",
+            message=f"Cloudinary upload failed ({type(exc).__name__}): {msg}",
             code="CLOUDINARY_UPLOAD_FAILED",
         )
 
@@ -90,8 +101,6 @@ def upload_image_bytes(
         raw_bytes,
         folder=folder,
         resource_type="image",
-        quality="auto:good",
-        fetch_format="auto",
     )
     return {
         "image_url": result["secure_url"],
@@ -188,8 +197,6 @@ async def validate_and_upload_image(file: UploadFile, folder: str = "wedly/uploa
         raw_bytes,
         folder=folder,
         resource_type="image",
-        quality="auto:good",
-        fetch_format="auto",
     )
 
     return {

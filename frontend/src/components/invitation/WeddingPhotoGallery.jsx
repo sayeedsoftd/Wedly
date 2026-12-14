@@ -129,7 +129,7 @@ export function WeddingPhotoGallery({
             Click to browse 1–4 images (JPG, PNG, WEBP)
           </p>
           {errMsg && (
-            <p className="mt-2 text-[10px] font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1 max-w-[260px]">
+            <p className="mt-2 text-[10px] font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1 max-w-[260px] w-full break-words [overflow-wrap:anywhere] max-h-20 overflow-y-auto">
               {errMsg}
             </p>
           )}
