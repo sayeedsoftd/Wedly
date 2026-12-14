@@ -1199,12 +1199,24 @@ def test_phase10_production_health_and_config_validation():
         APP_ENV="production",
         DEBUG=False,
         SECRET_KEY="insecure-short",
-        DATABASE_URL="sqlite:///./local.db",
+        DATABASE_URL="",
         FRONTEND_URL="http://localhost:5173",
         CORS_ORIGINS="http://localhost:5173",
     )
     issues = bad_prod.validate_production_config()
     assert len(issues) == 4
+    # SQLite is cleanly supported in production mode when secrets and CORS are valid
+    valid_sqlite_prod = Settings(
+        _env_file=None,
+        APP_ENV="production",
+        DEBUG=False,
+        STRICT_PRODUCTION_CONFIG=True,
+        SECRET_KEY="a" * 40,
+        DATABASE_URL="sqlite:///./wedly.db",
+        FRONTEND_URL="https://wedly.vercel.app",
+        CORS_ORIGINS="https://wedly.vercel.app",
+    )
+    assert valid_sqlite_prod.validate_production_config() == []
     with pytest.raises(RuntimeError):
         Settings(
             _env_file=None,
@@ -1212,7 +1224,7 @@ def test_phase10_production_health_and_config_validation():
             DEBUG=False,
             STRICT_PRODUCTION_CONFIG=True,
             SECRET_KEY="insecure",
-            DATABASE_URL="sqlite:///./local.db",
+            DATABASE_URL="",
             FRONTEND_URL="http://localhost:5173",
             CORS_ORIGINS="http://localhost:5173",
         ).validate_production_config()

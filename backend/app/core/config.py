@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     )
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
 
-    DATABASE_URL: str = "mysql+pymysql://root:password@localhost:3306/wedly?charset=utf8mb4"
+    DATABASE_URL: str = "sqlite:///./wedly.db"
     AUTO_CREATE_DB: bool = True
     AUTO_SEED_DATA: bool = True
 
@@ -85,8 +85,8 @@ class Settings(BaseSettings):
         if len(self.SECRET_KEY or "") < 32 or "insecure" in key_lower or "change-this" in key_lower:
             issues.append("SECRET_KEY/JWT_SECRET_KEY must be a strong random secret of at least 32 characters.")
 
-        if self.DATABASE_URL.startswith("sqlite"):
-            issues.append("Production DATABASE_URL should use MySQL (mysql+pymysql://...), not SQLite.")
+        if not (self.DATABASE_URL or "").strip():
+            issues.append("DATABASE_URL must be configured (e.g. sqlite:///./wedly.db).")
 
         if "localhost" in self.FRONTEND_URL or "127.0.0.1" in self.FRONTEND_URL:
             issues.append("FRONTEND_URL points to localhost in production mode.")

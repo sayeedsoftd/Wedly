@@ -1,9 +1,13 @@
 import logging
+import os
 from typing import Generator
-from urllib.parse import urlparse
 
-import pymysql
-from sqlalchemy import create_engine
+try:
+    import pymysql
+except ImportError:
+    pymysql = None
+
+from sqlalchemy import create_engine, event
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -17,7 +21,23 @@ class Base(DeclarativeBase):
     pass
 
 
+def ensure_sqlite_directory_exists(database_url: str) -> None:
+    if not (database_url or "").startswith("sqlite"):
+        return
+    url = make_url(database_url)
+    db_path = url.database
+    if db_path and db_path != ":memory:":
+        parent = os.path.dirname(os.path.abspath(db_path))
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+
+
 def ensure_mysql_database_exists(database_url: str) -> None:
+    if (database_url or "").startswith("sqlite"):
+        ensure_sqlite_directory_exists(database_url)
+        return
+    if pymysql is None:
+        return
     url = make_url(database_url)
     if not url.drivername.startswith("mysql"):
         return
@@ -49,11 +69,22 @@ def ensure_mysql_database_exists(database_url: str) -> None:
 def create_db_engine(database_url: str | None = None):
     url = database_url or settings.DATABASE_URL
     if url.startswith("sqlite"):
-        return create_engine(
+        ensure_sqlite_directory_exists(url)
+        sq_engine = create_engine(
             url,
             connect_args={"check_same_thread": False},
             pool_pre_ping=True,
         )
+
+        @event.listens_for(sq_engine, "connect")
+        def _set_sqlite_pragmas(dbapi_conn, _connection_record):
+            cursor = dbapi_conn.cursor()
+            cursor.execute("PRAGMA foreign_keys=ON")
+            cursor.execute("PRAGMA journal_mode=WAL")
+            cursor.close()
+
+        return sq_engine
+
     return create_engine(
         url,
         pool_pre_ping=True,
