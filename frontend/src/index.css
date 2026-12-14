@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: 'Plus Jakarta Sans', 'Hind Siliguri', Inter, system-ui, sans-serif;
+    background-color: #FFF9F1;
+    color: #352A29;
+    overflow-x: hidden;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Playfair Display', 'Noto Serif Bengali', Georgia, serif;
+  }
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(120, 43, 58, 0.22);
+  border-radius: 999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(120, 43, 58, 0.42);
+}
+
+/* Subtle paper grain texture for physical wedding stationery feel */
+.paper-surface {
+  background-color: #FFF9F1;
+  background-image: radial-gradient(rgba(198, 161, 91, 0.08) 1px, transparent 0);
+  background-size: 22px 22px;
+}
