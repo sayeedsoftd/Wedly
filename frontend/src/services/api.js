@@ -44,6 +44,11 @@ api.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
+  if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+    // Let the browser set multipart/form-data with exact boundary and allow longer upload time on free tiers
+    delete config.headers['Content-Type']
+    config.timeout = Math.max(config.timeout || 0, 60000)
+  }
   return config
 })
 

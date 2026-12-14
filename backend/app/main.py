@@ -35,6 +35,9 @@ def init_database() -> None:
         db = SessionLocal()
         try:
             seed_initial_data(db)
+        except Exception as exc:
+            db.rollback()
+            logger.warning("Seed skipped (already initialized by concurrent worker): %s", type(exc).__name__)
         finally:
             db.close()
 
@@ -94,8 +97,14 @@ async def security_and_size_middleware(request: Request, call_next):
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     logger.error("Unhandled server error on %s %s: %s", request.method, request.url.path, type(exc).__name__)
+    headers = {}
+    origin = (request.headers.get("origin") or "").rstrip("/")
+    if origin and (origin in settings.cors_origins_list or "*" in settings.cors_origins_list):
+        headers["Access-Control-Allow-Origin"] = origin
+        headers["Access-Control-Allow-Credentials"] = "true"
     return JSONResponse(
         status_code=500,
+        headers=headers,
         content={
             "success": False,
             "message": "An unexpected server error occurred. Please try again shortly.",

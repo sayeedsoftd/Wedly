@@ -15,7 +15,6 @@ async function uploadImageToEndpoint(file, onProgress) {
 
   onProgress?.(15)
   const res = await api.post('/uploads/image', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
     onUploadProgress: (evt) => {
       if (evt.total) {
         const pct = Math.min(92, Math.max(18, Math.round((evt.loaded / evt.total) * 92)))

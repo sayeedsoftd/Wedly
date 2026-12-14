@@ -28,11 +28,23 @@ LOCAL_UPLOAD_ROOT = os.path.abspath(
 
 def _configure_cloudinary() -> None:
     cloudinary.config(
-        cloud_name=settings.CLOUDINARY_CLOUD_NAME,
-        api_key=settings.CLOUDINARY_API_KEY,
-        api_secret=settings.CLOUDINARY_API_SECRET,
+        cloud_name=(settings.CLOUDINARY_CLOUD_NAME or "").strip(),
+        api_key=(settings.CLOUDINARY_API_KEY or "").strip(),
+        api_secret=(settings.CLOUDINARY_API_SECRET or "").strip(),
         secure=True,
     )
+
+
+def _upload_to_cloudinary(raw_bytes: bytes, **kwargs) -> Dict[str, Any]:
+    _configure_cloudinary()
+    try:
+        return cloudinary.uploader.upload(raw_bytes, **kwargs)
+    except Exception as exc:
+        raise AppException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            message=f"Cloudinary upload failed ({type(exc).__name__}): {exc}",
+            code="CLOUDINARY_UPLOAD_FAILED",
+        )
 
 
 def _save_local_binary(raw_bytes: bytes, folder: str, ext: str) -> Dict[str, Any]:
@@ -74,8 +86,7 @@ def upload_image_bytes(
         local_saved = _save_local_image(raw_bytes, folder, img_format)
         return {**local_saved, "width": width, "height": height}
 
-    _configure_cloudinary()
-    result = cloudinary.uploader.upload(
+    result = _upload_to_cloudinary(
         raw_bytes,
         folder=folder,
         resource_type="image",
@@ -96,8 +107,7 @@ def upload_pdf_bytes(raw_bytes: bytes, folder: str = "wedly/templates/pdfs") -> 
         saved = _save_local_binary(raw_bytes, folder, ".pdf")
         return {"file_url": saved["image_url"], "public_id": saved["cloudinary_public_id"]}
 
-    _configure_cloudinary()
-    result = cloudinary.uploader.upload(
+    result = _upload_to_cloudinary(
         raw_bytes,
         folder=folder,
         resource_type="raw",
@@ -174,8 +184,7 @@ async def validate_and_upload_image(file: UploadFile, folder: str = "wedly/uploa
             "height": height,
         }
 
-    _configure_cloudinary()
-    result = cloudinary.uploader.upload(
+    result = _upload_to_cloudinary(
         raw_bytes,
         folder=folder,
         resource_type="image",
