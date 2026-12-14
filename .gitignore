@@ -5,7 +5,7 @@ backend/__pycache__/
 backend/.pytest_cache/
 *.pyc
 backend/.env
-backend/*.db
+backend/*.db*
 backend/*.sqlite*
 backend/uploads/
 *.log
